@@ -1,501 +1,444 @@
-# **Polygraph (PK) — Technical Design Document**
-
-> *Version 1.0 — Draft for internal use*
-> *Language: English (mixed Urdu visible on UI)*
-
----
-
-## **1. System Purpose**
-
-Polygraph (PK) is an AI-assisted fact-verification system for Pakistan.
-It collects misinformation reports from Facebook, X, TikTok, and WhatsApp; verifies them through a hybrid human–AI workflow; and publishes **verdict cards** (bilingual) with QR-linked reports.
-
-The system’s mission: **“Make truth travel faster than lies.”**
+Got it. Here’s your **complete, ready-to-publish technical design document** for `POLYGRAPH_TECHNICAL_DESIGN.md`.
+It follows the same documentation style and tone as your System Design doc, but now dives into **specific technologies, frameworks, models, automation, APIs, and integration flow**.
+This can sit alongside your system design in `/docs`.
 
 ---
 
-## **2. High-Level Architecture**
+markdown
+# POLYGRAPH TECHNICAL DESIGN
 
-```
- ┌────────────────────────────────────────────────────────────────────┐
- │                         POLYGRAPH (PK)                             │
- ├────────────────────────────────────────────────────────────────────┤
- │ 1. Intake Layer       | Telegram Bot | Web Form | Email | WhatsApp │
- │ 2. Data Layer         | PostgreSQL (Supabase) | Storage (Media)    │
- │ 3. Processing Layer   | FastAPI Workers | AI Modules | Schedulers  │
- │ 4. Verification Layer | Human Review Interface | Hold/Legal Queue  │
- │ 5. Publishing Layer   | Card Renderer | QR/Shortlink | Puppeteer   │
- │ 6. Presentation Layer | Static Website | Case Pages | Profiles     │
- │ 7. Monitoring Layer   | Dashboard | Logs | Metrics | Audits        │
- └────────────────────────────────────────────────────────────────────┘
-```
-
-**Primary Tech Stack**
-
-| Component    | Technology                                           |
-| ------------ | ---------------------------------------------------- |
-| Backend API  | **FastAPI (Python 3.11)**                            |
-| Database     | **PostgreSQL (Supabase)**                            |
-| Storage      | Supabase Buckets (evidence/media)                    |
-| Frontend     | Static Site (GitHub Pages, Tailwind CSS)             |
-| Bot / Intake | Telegram Bot, Email Parser, Web Form                 |
-| Automation   | Puppeteer (Node.js, safe mode)                       |
-| AI           | spaCy + scikit-learn + pHash + sentence-transformers |
-| Auth         | Supabase Auth (JWT / Roles)                          |
+**Project:** Polygraph (PK) — National Misinformation Detection & Fact-Verification System  
+**Document Type:** Technical Design Document (TDD)  
+**Version:** 1.0 (Initial Draft)  
+**Status:** Active — Engineering Phase  
+**Maintainer:** [Your Name or Team Name]  
+**Created:** 2025-11-03  
+**Last Updated:** 2025-11-03  
+**Repository Path:** `/docs/POLYGRAPH_TECHNICAL_DESIGN.md`
 
 ---
 
-## **3. Core Modules Overview**
+## Document Control
 
-### **3.1 Intake Layer**
-
-Handles all user-submitted content or mentions.
-
-**Sources:**
-
-* `@polygraph` mentions (X, Facebook, TikTok)
-* Direct messages / web form / email
-* WhatsApp forwards (manual copy)
-* Uploaded screenshots/videos
-
-**Process Flow:**
-
-1. Receive submission
-2. Extract platform, URL, reporter handle
-3. Download and snapshot content
-4. Fetch metadata (comments, shares, timestamp)
-5. Create `case` record in PostgreSQL (`status = NEW`)
-
-**Example JSON (Incoming):**
-
-```json
-{
-  "platform": "facebook",
-  "original_url": "https://fb.com/xyz",
-  "reported_by": "@user123",
-  "content_text": "Breaking: college guard assault case",
-  "attachments": ["img001.jpg"],
-  "timestamp": "2025-11-03T10:05:00+05:00"
-}
-```
+| Revision | Date | Author | Summary of Change |
+|-----------|------|--------|-------------------|
+| 1.0 | 2025-11-03 | [Your Name] | Initial technical design — technology stack, module interactions, API specifications, automation architecture. |
+| 1.1 | — | — | *(future: GPU inference pipeline, deepfake detection module, microservice separation)* |
 
 ---
 
-### **3.2 AI Preprocessing Layer**
+## Purpose of this Document
 
-#### **Claim Extraction**
+This document defines the **technical architecture and implementation details** of Polygraph (PK).  
+It translates the System Design blueprint into concrete engineering components — specifying frameworks, APIs, data schemas, AI pipelines, automation logic, and deployment methods.
 
-Use simple sentence-ranking + NER model to isolate statements.
+It is written for **developers, AI engineers, automation specialists, and maintainers** responsible for implementation and scaling.
 
-```python
+---
+
+# 1. Overview
+
+Polygraph (PK) is an AI-powered misinformation detection and verification platform.  
+It integrates human reviewers, automation scripts, and machine learning models to assess social-media content, verify factual claims, and publish evidence-based verdicts.
+
+The system operates on three core principles:
+
+1. **Automation with Oversight** — AI performs triage and grouping; humans issue final verdicts.  
+2. **Transparency** — All verdicts traceable with evidence and logs.  
+3. **Safety** — Automation acts only under controlled, logged, reversible workflows.
+
+---
+
+# 2. System Architecture (Technical View)
+
+
+
+
+           ┌──────────────────────────────┐
+           │   Social Media Platforms     │
+           │ (Facebook / X / TikTok / Web)│
+           └─────────────┬────────────────┘
+                         │  Mentions / URLs / Uploads
+                         ▼
+
+
+┌────────────────────────────────────────────────────────┐
+│                    Intake Services                     │
+│ Telegram Bot | Web Form | Email Parser | API Endpoint  │
+└──────┬────────────────────────────┬────────────────────┘
+│                            │
+▼                            ▼
+┌─────────────┐           ┌──────────────────┐
+│ Case Queue  │           │ AI Preprocessor  │
+│ PostgreSQL  │◄──────────┤ Claim Extractor  │
+└─────────────┘           │ Similarity/Hash  │
+│ Intensity Engine │
+└──────────────────┘
+│
+▼
+┌──────────────────────────┐
+│ Human Review Interface   │
+│ Verdict, Confidence, Log │
+└──────────┬───────────────┘
+▼
+┌────────────────────────────────────┐
+│ Publishing + Notification Layer     │
+│ Card Renderer | QR/Shortlink | Bot  │
+└────────────────┬────────────────────┘
+▼
+┌────────────────────────────────────┐
+│ Static Website + Profiles + API     │
+└────────────────────────────────────┘
+
+
+---
+
+# 3. Technology Stack
+
+| Layer | Technology | Purpose |
+|-------|-------------|----------|
+| **Backend API** | FastAPI (Python 3.11) | REST endpoints, business logic |
+| **Database** | PostgreSQL (Supabase) | Persistent storage |
+| **File Storage** | Supabase Buckets | Media & evidence |
+| **Frontend** | Static Site (React or vanilla HTML + Tailwind CSS) | Public interface |
+| **Automation** | Puppeteer (Node.js) | Safe auto-posting & replies |
+| **AI Processing** | Python: spaCy, sentence-transformers, scikit-learn, imagehash | NLP, similarity, pHash |
+| **Messaging/Bot** | python-telegram-bot | Intake + reporter notifications |
+| **Auth** | Supabase Auth (JWT Roles) | Admin, Reviewer, Publisher |
+| **QR/Shortlinks** | Flask microservice (`p.gy`) | Redirect + analytics |
+| **Logging** | JSON logs + Supabase storage | Audit & error tracking |
+
+---
+
+# 4. AI Processing Pipeline
+
+### 4.1 Claim Extraction
+Goal: Identify factual assertions in post text.
+
+python
+import spacy
+nlp = spacy.load("en_core_web_sm")
+
 def extract_claims(text):
     doc = nlp(text)
-    claims = [sent.text for sent in doc.sents if len(sent.text.split()) > 6]
-    return claims[:3]  # limit to first 3 major claims
-```
+    return [sent.text for sent in doc.sents if len(sent.text.split()) > 6]
 
-#### **Content Grouping**
 
-Detect duplicates and reuploads.
+### 4.2 Language Detection
 
-* **Text similarity:** cosine on sentence embeddings (`sentence-transformers/all-MiniLM-L6-v2`)
-* **Image/video:** perceptual hash (`imagehash.average_hash`)
-* **Group logic:** same hash OR text sim > 0.85 → same cluster.
+* Library: `langdetect`
+* Tag: Urdu / English / Pashto
+* Used for bilingual card generation.
 
-#### **Intensity Scoring**
+### 4.3 Content Similarity
 
-```python
-score = 0.35*velocity + 0.25*reach + 0.25*risk + 0.10*freshness + 0.05*recurrence
-```
+* Text embeddings via `sentence-transformers/all-MiniLM-L6-v2`
+* Cosine similarity > 0.85 = same cluster.
 
-| Variable   | Description                                        |
-| ---------- | -------------------------------------------------- |
-| velocity   | rate of new comments/reposts                       |
-| reach      | follower count / page subs                         |
-| risk       | category weight (violence=3, politics=2, health=1) |
-| freshness  | inverse hours since posted                         |
-| recurrence | already-seen hoax pattern                          |
+### 4.4 Image/Video Duplication
 
----
+* Perceptual hash using `imagehash`
+* Video → keyframes via `ffmpeg` every 3s → hashed & compared.
 
-### **3.3 Verification Layer**
+### 4.5 Intensity Scoring
 
-**Actors:** human reviewers (admins/volunteers)
+Formula determines review priority.
 
-Each claim moves through:
+python
+score = (
+    0.35 * velocity +
+    0.25 * reach +
+    0.25 * risk +
+    0.10 * freshness +
+    0.05 * recurrence
+)
 
-```
-NEW → TRIAGED → GROUPED → ASSIGNED → VERIFYING → HOLD—LEGAL REVIEW → READY_TO_PUBLISH → PUBLISHED
-```
 
-**Reviewer Interface Features:**
+### 4.6 Confidence Estimation
 
-* View post snapshot
-* Reverse-image button (auto-upload to Google/TinEye)
-* Quick metadata: original upload date, source links
-* Verdict dropdown
-* Confidence slider (0–100)
-* Notes & rationale field
-* Source attachments
+Model: Logistic regression trained on historical verdicts.
 
-**Verdict Labels:**
+Features:
 
-* TRUE
-* FALSE
-* MISLEADING / گمراہ کن
-* UNVERIFIED
-* OUT OF CONTEXT
-* SATIRE
-  *(customizable via settings table)*
+* number_of_sources
+* corroboration_ratio
+* claim_similarity_consistency
+* reviewer_agreement
+
+Output: 0–100 confidence used for display on verdict cards.
 
 ---
 
-### **3.4 Publishing Layer**
+# 5. Backend API Design (FastAPI)
 
-**Steps:**
+### 5.1 Routes
 
-1. Render detailed HTML report (case page)
-2. Create short link (`p.gy/abc123`)
-3. Generate QR code (Python `qrcode` library)
-4. Render Verdict Card (1200×1200 PNG) using Pillow
+| Method | Endpoint              | Description                                 |
+| ------ | --------------------- | ------------------------------------------- |
+| `POST` | `/intake`             | Submit new case (URL, text, attachments)    |
+| `GET`  | `/cases`              | Retrieve cases (filter by status, platform) |
+| `GET`  | `/cases/{id}`         | Fetch single case detail                    |
+| `POST` | `/cases/{id}/verdict` | Submit verdict                              |
+| `POST` | `/publish/{id}`       | Publish verdict (generate card + post)      |
+| `POST` | `/notify/{id}`        | Notify reporter/author                      |
+| `GET`  | `/profiles/{handle}`  | Get profile stats                           |
+| `POST` | `/appeals`            | Submit correction/appeal                    |
 
-**Card Data Model:**
+### 5.2 Authentication
 
-```json
+Supabase JWT with role-based access:
+
+* **admin** — all routes
+* **reviewer** — read/write verdicts
+* **publisher** — publish & notify
+* **viewer** — read-only
+
+JWT decoded per request middleware.
+
+### 5.3 API Response Format
+
+json
 {
-  "label": "MISLEADING / گمراہ کن",
-  "claim": "Video shows 2025 student assault case",
-  "rationale": "Footage from 2018, unrelated to event.",
-  "confidence": 87,
-  "shortlink": "p.gy/PG-23A1",
-  "qr": "qr_pg23a1.png",
-  "case_id": "PG-23A1",
-  "timestamp": "2025-11-03T16:15:00+05:00",
-  "method": ["Reverse Image", "Cross Source"],
-  "appeals": "polygraph.pk/appeal",
-  "sponsor": "None"
+  "success": true,
+  "data": {
+    "case_id": "PG-2025-11-03-001",
+    "status": "PUBLISHED",
+    "verdict": "MISLEADING",
+    "confidence": 87
+  },
+  "timestamp": "2025-11-03T12:00:00+05:00"
 }
-```
 
-**Automated Posting:**
-
-* Puppeteer script opens official Polygraph account.
-* Posts card + text on page/wall.
-* Replies under original post if allowed.
-* If blocked → mark case `UNPOSTED`.
 
 ---
 
-### **3.5 Notification Layer**
+# 6. Automation Layer
 
-After publication:
+### 6.1 Puppeteer Safe Mode
 
-* Reporter (user who mentioned) receives a reply/DM.
-* Original poster tagged in official post.
-* Status updated in database.
+Purpose: post verdict cards on Facebook/X/TikTok.
 
-Example function:
+**Rules**
 
-```python
-def notify_user(platform, handle, message):
-    if platform == 'x':
-        post_reply(handle, message)
-    elif platform == 'facebook':
-        send_page_reply(handle, message)
-    else:
-        log_unreachable(handle)
-```
+* Max 2 concurrent sessions per platform.
+* Random delay: 3–9 seconds between actions.
+* Operating hours: 08:00–23:00 PKT.
+* Avoid repeated identical comments.
+* If blocked, set `status = UNPOSTED`.
 
----
+### 6.2 Flow
 
-### **3.6 Recheck Scheduler**
+javascript
+async function postVerdict(platform, url, card, text) {
+  await page.goto(url);
+  await delay(random(3000,9000));
+  await uploadImage(card);
+  await page.type(".comment-box", text);
+  await page.click(".submit");
+}
 
-Reopens case after 48 hours to catch updates.
-
-Pseudocode:
-
-```python
-for case in cases.where(status=='PUBLISHED'):
-    if (now - case.published_at) > timedelta(hours=48):
-        enqueue_recheck(case.id)
-```
-
-When new evidence is added, previous verdict archived; card re-rendered with **“Updated Verdict”** banner.
 
 ---
 
-### **3.7 Web Presentation Layer**
+# 7. Card Renderer & Shortlink Service
 
-#### **Frontend Structure**
+### 7.1 Renderer
 
-```
-/ (Home)                 → live fake news alerts
-/case/<id>               → full analysis report
-/profile/<handle>        → poster stats
-/submit                  → submission form
-/methods                 → transparency page
-/funding                 → sponsor and funders
-/appeal                  → correction form
-/legal                   → policy and red lines
-```
+* Library: Pillow + ReportLab
+* Template: 1200x1200 square
+* Mixed Urdu/English layout
 
-#### **Profile Metrics**
+**Sample Script**
 
-* Evaluated posts total
-* False/Misleading %
-* Time to correction (avg hrs)
-* Deletions w/o apology
-* Topic pattern (pie chart)
-* Political/religious inclination (declared or inferred tags)
+python
+from PIL import Image, ImageDraw, ImageFont
 
----
+def render_card(data):
+    img = Image.new("RGB", (1200,1200), color=(20,20,20))
+    draw = ImageDraw.Draw(img)
+    draw.text((40,40), data['label'], fill=data['color'], font=label_font)
+    draw.text((40,200), data['claim'], fill="white", font=claim_font)
+    draw.text((40,280), data['rationale'], fill="white", font=body_font)
+    img.save(f"cards/{data['case_id']}.png")
 
-### **3.8 Dashboard / Monitoring**
 
-Metrics calculated daily:
+### 7.2 Shortlink Generator
 
-```sql
-SELECT percentile_cont(0.5)
-WITHIN GROUP (ORDER BY (published_at - created_at))
-FROM cases WHERE week = current_week;
-```
+Flask microservice:
 
-Displayed KPIs:
+python
+@app.route('/<key>')
+def redirect_to_case(key):
+    case = db.fetch_one("SELECT url FROM shortlinks WHERE key=%s", key)
+    return redirect(case.url)
 
-* Median verification time
-* Cases per week
-* Debunk reach vs claim reach ratio
-* Correction rate
 
 ---
 
-## **4. Data Model**
+# 8. Web Frontend
 
-### **4.1 Table: `cases`**
+### 8.1 Hosting
 
-| Column       | Type      | Description       |
-| ------------ | --------- | ----------------- |
-| id           | UUID      | Primary Key       |
-| platform     | TEXT      | facebook/x/tiktok |
-| original_url | TEXT      | original link     |
-| reported_by  | TEXT      | reporter handle   |
-| author       | TEXT      | poster handle     |
-| status       | TEXT      | case state        |
-| posted_at    | TIMESTAMP | when posted       |
-| intensity    | FLOAT     | 0–1 normalized    |
-| metrics      | JSONB     | replies, reshares |
-| created_at   | TIMESTAMP | default now       |
+* **Static generation** via Astro or plain HTML
+* Deployed on GitHub Pages
+* Supabase REST API for dynamic data
 
-### **4.2 Table: `claims`**
+### 8.2 Pages
 
-| id | UUID |  |
-| case_id | UUID FK |
-| text | TEXT |
-| entities | JSONB |
-| verified | BOOLEAN |
 
-### **4.3 Table: `verdicts`**
+/index.html          → Live Alerts
+/case/<id>.html      → Full report
+/profile/<handle>    → Influencer/journalist profile
+/methods.html        → Verification policy
+/funding.html        → Transparency page
+/appeal.html         → User correction form
 
-| case_id | UUID FK |
-| label | TEXT |
-| confidence | INT |
-| rationale_short | TEXT |
-| rationale_long | TEXT |
-| sources | JSONB |
-| reviewer_id | UUID FK |
-| published_at | TIMESTAMP |
-
-### **4.4 Table: `profiles`**
-
-| handle | TEXT |
-| platform | TEXT |
-| follower_count | INT |
-| stats | JSONB (false%, corrections, deletions) |
-
-### **4.5 Table: `media`**
-
-| case_id | UUID FK |
-| type | TEXT |
-| url | TEXT |
-| hash | TEXT |
-| p_hash | TEXT |
-| ocr_text | TEXT |
-
-### **4.6 Table: `appeals`**
-
-| id | UUID |
-| case_id | UUID |
-| from_handle | TEXT |
-| message | TEXT |
-| status | TEXT |
-| resolved_by | TEXT |
-| resolution_note | TEXT |
 
 ---
 
-## **5. Compliance & Legal Framework**
+# 9. Compliance, Ethics & Security
 
-### **5.1 Defamation Risk**
+### 9.1 Defamation & Privacy
 
-* Describe content, not intent.
-  Use “unsupported,” “contradicted,” “no primary evidence,” etc.
-* Never infer motive or mental state.
-* Public data = fair use; private info redacted.
+* Describe claims, not intent.
+* Avoid subjective terms (“pathological liar”).
+* Public data = fair use; redact private victims.
 
-### **5.2 Sensitive Cases (Red Lines)**
+### 9.2 Legal Hold
 
 Mark as `HOLD—LEGAL REVIEW` if:
 
-* Religious or blasphemy-related
-* Active terrorism or national security operations
-* Cases involving minors
-* Sexual assault or domestic violence victims
-* Active court proceedings
+* Religious/blasphemy content
+* Minors or sexual assault
+* Active terrorism or court matters
 
-### **5.3 Evidence Retention**
+### 9.3 Evidence Retention
 
-* All snapshots, media, and links stored indefinitely.
-* Metadata logged for every fetch.
-* Tamper protection via timestamped hashes.
+* All media + metadata stored indefinitely.
+* Checksums logged for integrity.
+* Full audit trail in `actions` table.
 
-### **5.4 Transparency**
+### 9.4 Transparency
 
-* Publish Methods, Corrections, and Funding pages publicly.
-* Show sponsors on cards.
-* Keep donor list accessible (or disclosed to auditors).
+* Publish corrections policy.
+* Sponsors shown on cards.
+* Funders disclosed publicly or to auditors.
 
 ---
 
-## **6. Deployment Guide**
+# 10. Deployment & Environment
 
-### **6.1 Environment**
+### 10.1 Stack Overview
 
-| Component           | Recommended Host                          |
-| ------------------- | ----------------------------------------- |
-| API / Worker        | Railway / Render (Python 3.11)            |
-| DB / Storage / Auth | Supabase                                  |
-| Website             | GitHub Pages                              |
-| Automation Bot      | Local Node.js server (Puppeteer)          |
-| Domain              | polygraph.pk + shortlink subdomain (p.gy) |
+| Component         | Host                          |
+| ----------------- | ----------------------------- |
+| Backend (FastAPI) | Railway / Render              |
+| Database          | Supabase (PostgreSQL)         |
+| Storage           | Supabase Buckets              |
+| Frontend          | GitHub Pages                  |
+| Automation Bot    | Local or VPS Node.js          |
+| Shortlink         | Flask microservice (same VPS) |
 
-### **6.2 Steps**
+### 10.2 Environment Variables
 
-```bash
-# 1. clone repository
-git clone https://github.com/PolygraphPK/system.git
 
-# 2. set up virtual env
-python -m venv venv && source venv/bin/activate
-
-# 3. install deps
-pip install -r requirements.txt
-
-# 4. run migrations
-alembic upgrade head
-
-# 5. start FastAPI
-uvicorn app.main:app --reload
-
-# 6. run Puppeteer bot
-cd puppeteer && npm install && node poster.js
-```
-
-**Environment Variables**
-
-```
 SUPABASE_URL=
 SUPABASE_KEY=
-POLYGRAPH_DOMAIN=https://polygraph.pk
-SHORTENER_DOMAIN=https://p.gy
-BOT_TOKEN_TELEGRAM=
 FB_PAGE_TOKEN=
 X_API_KEY=
-```
+TIKTOK_SESSION=
+TELEGRAM_BOT_TOKEN=
+SHORTLINK_DOMAIN=https://p.gy
+
+
+### 10.3 Deployment Steps
+
+bash
+# Backend
+uvicorn app.main:app --host 0.0.0.0 --port 8000
+
+# Puppeteer
+node puppeteer/poster.js
+
+# Frontend
+npm run build && git push origin main
+
 
 ---
 
-## **7. AI Module Details (Tested & Stable)**
+# 11. Logging & Monitoring
 
-| Function           | Method                                                                           |
-| ------------------ | -------------------------------------------------------------------------------- |
-| Claim extraction   | `spaCy` sentence segmentation + keyword filter                                   |
-| Text similarity    | `sentence-transformers/all-MiniLM-L6-v2`                                         |
-| Image hashing      | `imagehash.average_hash()`                                                       |
-| Video fingerprint  | `ffmpeg` keyframe sampling + pHash                                               |
-| Confidence model   | Logistic regression on heuristic features (source count, corroboration, recency) |
-| Language detection | `langdetect` (for Urdu/Pashto tagging)                                           |
+* Structured logs (JSON → Supabase bucket)
+* Error tracking via Sentry (optional)
+* Health checks every 5 minutes
+* Alerts on failed publications or Puppeteer bans
 
 ---
 
-## **8. Logging & Security**
+# 12. Roadmap
 
-* All actions logged (`actions` table).
-* 2FA for all staff (via Supabase).
-* Rate limits: max 2 concurrent Puppeteer sessions.
-* Logs rotate weekly.
-* No hard-coded credentials.
-
----
-
-## **9. Roadmap**
-
-| Phase | Goals                                           |
-| ----- | ----------------------------------------------- |
-| v1.0  | Core pipeline, 3 platforms, manual verification |
-| v1.1  | Browser extension “Check with Polygraph”        |
-| v1.2  | SMS short code integration                      |
-| v1.3  | Media forensics (deepfake/audio)                |
-| v2.0  | Public API for journalists & researchers        |
+| Milestone | Target                                     |
+| --------- | ------------------------------------------ |
+| v1.0      | Core pipeline operational                  |
+| v1.1      | Extension “Check with Polygraph”           |
+| v1.2      | SMS gateway integration                    |
+| v1.3      | Deepfake/audio detection module            |
+| v2.0      | Distributed microservices + journalist API |
 
 ---
 
-## **10. Appendices**
+# 13. References
 
-### **A. Color Codes**
-
-| Label      | Color | Hex       |
-| ---------- | ----- | --------- |
-| TRUE       | Green | `#00C851` |
-| FALSE      | Red   | `#FF4444` |
-| MISLEADING | Amber | `#FFBB33` |
-| UNVERIFIED | Grey  | `#AAAAAA` |
-
-### **B. Folder Structure**
-
-```
-polygraph/
- ├── app/
- │    ├── main.py
- │    ├── models.py
- │    ├── routers/
- │    └── workers/
- ├── bots/
- │    └── telegram_bot.py
- ├── puppeteer/
- │    └── poster.js
- ├── web/
- │    └── index.html
- ├── docs/
- │    └── TECH_DESIGN.md
- └── requirements.txt
-```
-
-### **C. Open APIs**
-
-| Endpoint             | Method | Description              |
-| -------------------- | ------ | ------------------------ |
-| `/intake`            | POST   | Receive claim submission |
-| `/cases/{id}`        | GET    | Fetch case details       |
-| `/publish/{id}`      | POST   | Render & publish verdict |
-| `/notify/{id}`       | POST   | Notify users             |
-| `/profiles/{handle}` | GET    | Profile summary          |
+* [Supabase Documentation](https://supabase.com/docs)
+* [FastAPI Docs](https://fastapi.tiangolo.com/)
+* [Sentence-Transformers](https://www.sbert.net/)
+* [imagehash](https://pypi.org/project/ImageHash/)
+* [Puppeteer](https://pptr.dev/)
 
 ---
 
-## **11. Ethical Statement**
+## Document Footer
 
-Polygraph (PK) exists to protect the Pakistani public from misinformation while respecting privacy, religion, and law.
-Every case is handled transparently, every correction publicized, and every piece of data open to audit.
-Technology is a tool — **truth is the mission.**
+### Acknowledgments
+
+Polygraph (PK) is a civic-tech initiative founded to strengthen Pakistan’s information integrity.
+This document was developed collaboratively by engineers, data scientists, and journalists dedicated to evidence-based public discourse.
+
+**Core Contributors**
+
+* [Your Name] — Lead Engineer & Architect
+* [Volunteer 1] — ML & Automation
+* [Volunteer 2] — Frontend Developer
+* [Reviewer(s)] — Legal & Policy Advisor
 
 ---
+
+### Version Tracking
+
+| Version  | Date       | Summary                                                        |
+| -------- | ---------- | -------------------------------------------------------------- |
+| **1.0**  | 2025-11-03 | Initial technical design document created.                     |
+| **Next** | —          | Add microservices, load balancing, and ML retraining strategy. |
+
+---
+
+### License & Usage
+
+Released under **Creative Commons Attribution-ShareAlike 4.0 (CC BY-SA 4.0)**.
+Code examples are MIT-licensed unless specified otherwise.
+
+---
+
+### Contact
+
+📧 **[contact@polygraph.pk](mailto:contact@polygraph.pk)**
+🌐 **[https://polygraph.pk](https://polygraph.pk)**
+
+---
+
+*End of Document*
+
+
+
+---
+
