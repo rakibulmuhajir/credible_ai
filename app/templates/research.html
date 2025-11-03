@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Research Assistant</title>
+</head>
+<body>
+    <h1>Research for Submission: <a href="{{ submission.url }}" target="_blank">{{ submission.url }}</a></h1>
+    <h2>{{ title }}</h2>
+    <hr>
+    <p>{{ content.replace('\n', '<br>') | safe }}</p>
+    <a href="{{ url_for('dashboard') }}">Back to Dashboard</a>
+</body>
+</html>

@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Fact-Check Submission</title>
+</head>
+<body>
+    <a href="{{ request.url_for('login_form') }}">Volunteer Login</a> | <a href="{{ request.url_for('view_results') }}">View Fact-Checks</a>
+    <h1>Submit a Post for Fact-Checking</h1>
+    <form method="post" action="{{ request.url_for('create_submission') }}">
+        <label for="url">Facebook Post URL:</label>
+        <input type="url" id="url" name="url" required size="50">
+        <button type="submit">Submit</button>
+    </form>
+</body>
+</html>
