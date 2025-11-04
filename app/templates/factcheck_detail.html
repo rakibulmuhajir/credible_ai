@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Fact-Check Detail</title>
+</head>
+<body>
+    <h1>Fact-Check Detail</h1>
+    <p><strong>URL:</strong> <a href="{{ fact_check.submissions.url }}" target="_blank">{{ fact_check.submissions.url }}</a></p>
+    <p><strong>Rating:</strong> {{ fact_check.rating }}</p>
+    <p><strong>Explanation:</strong> {{ fact_check.explanation }}</p>
+    <a href="{{ request.url_for('view_results') }}">Back to Results</a>
+</body>
+</html>

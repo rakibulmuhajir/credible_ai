@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Volunteer Dashboard</title>
+</head>
+<body>
+    <h1>Pending Submissions</h1>
+    <a href="{{ request.url_for('logout') }}">Logout</a>
+    <ul>
+        {% for submission in submissions %}
+            <li id="submission-{{ submission.id }}">
+                <a href="{{ submission.url }}" target="_blank">{{ submission.url }}</a>
+
+                <div class="ai-verdict-container">
+                    <p><em>Loading AI verdict...</em></p>
+                </div>
+
+                <form method="post" action="{{ request.url_for('submit_fact_check', submission_id=submission.id) }}">
+                    <label for="rating-{{ submission.id }}">Rating:</label>
+                    <select id="rating-{{ submission.id }}" name="rating" required>
+                        <option value="True">True</option>
+                        <option value="False">False</option>
+                        <option value="Misleading">Misleading</option>
+                        <option value="Unverified" selected>Unverified</option>
+                    </select>
+                    <br>
+                    <label for="explanation-{{ submission.id }}">Explanation:</label>
+                    <textarea id="explanation-{{ submission.id }}" name="explanation" required></textarea>
+                    <br>
+                    <button type="submit">Submit Fact-Check</button>
+                </form>
+            </li>
+        {% endfor %}
+    </ul>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+            const submissions = document.querySelectorAll("li[id^='submission-']");
+            submissions.forEach(submission => {
+                const submissionId = submission.id.split('-')[1];
+                const container = submission.querySelector(".ai-verdict-container");
+
+                fetch(`/api/submission/${submissionId}/ai_verdict`)
+                    .then(response => response.json())
+                    .then(data => {
+                        const verdictHTML = `
+                            <h4>AI Verdict</h4>
+                            <p><strong>Verdict:</strong> ${data.verdict}</p>
+                            <p><strong>Rationale:</strong> ${data.rationale}</p>
+                            <p><strong>Claims:</strong> ${data.claims.join(', ')}</p>
+                            <p><strong>Sources to Check:</strong> ${data.sources_to_check.join(', ')}</p>
+                        `;
+                        container.innerHTML = verdictHTML;
+
+                        // Pre-fill the form
+                        const ratingSelect = submission.querySelector(`#rating-${submissionId}`);
+                        const explanationTextarea = submission.querySelector(`#explanation-${submissionId}`);
+
+                        if (data.verdict) {
+                            const option = ratingSelect.querySelector(`option[value="${data.verdict}"]`);
+                            if (option) {
+                                option.selected = true;
+                            }
+                        }
+                        if (data.rationale) {
+                            explanationTextarea.value = data.rationale;
+                        }
+                    })
+                    .catch(error => {
+                        container.innerHTML = "<p>Error loading AI verdict.</p>";
+                        console.error('Error:', error);
+                    });
+            });
+        });
+    </script>
+</body>
+</html>

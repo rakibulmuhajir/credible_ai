@@ -1,0 +1,12 @@
+fastapi
+uvicorn[standard]
+python-multipart
+jinja2
+sqlalchemy
+requests
+beautifulsoup4
+werkzeug
+supabase
+gotrue
+psycopg2-binary
+openai

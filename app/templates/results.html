@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Fact-Check Results</title>
+</head>
+<body>
+    <h1>Completed Fact-Checks</h1>
+    <ul>
+        {% for fact_check in fact_checks %}
+            <li>
+                <a href="{{ request.url_for('factcheck_detail', factcheck_id=fact_check.id) }}">
+                    {{ fact_check.submissions.url }} - {{ fact_check.rating }}
+                </a>
+            </li>
+        {% endfor %}
+    </ul>
+</body>
+</html>
