@@ -2,7 +2,9 @@ import os
 import openai
 import json
 
+# Configure the OpenAI client to point to the Deepseek API
 openai.api_key = os.environ.get("OPENAI_API_KEY")
+openai.api_base = "https://api.deepseek.com/v1"
 
 def generate_verdict(article_text: str) -> dict:
     """
@@ -36,7 +38,7 @@ def generate_verdict(article_text: str) -> dict:
 
     try:
         response = openai.ChatCompletion.create(
-            model="gpt-3.5-turbo",
+            model="deepseek-chat", # Use the appropriate model name for Deepseek
             messages=[
                 {"role": "system", "content": "You are a fact-checking assistant that only responds with JSON."},
                 {"role": "user", "content": prompt},
